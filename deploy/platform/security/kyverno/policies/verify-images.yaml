@@ -1,0 +1,23 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: verify-signed-images
+spec:
+  validationFailureAction: enforce
+  background: true
+  rules:
+  - name: verify-cosign-signature
+    match:
+      any:
+      - resources:
+          kinds: ["Pod","Deployment","StatefulSet","DaemonSet","Job","CronJob"]
+    verifyImages:
+    - imageReferences:
+      - "${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/k8s-python-starter:*"
+      attestors:
+      - entries:
+        - keys:
+            publicKeys: |
+              {{COSIGN_PUBLIC_KEY_PEM}}
+      failureAction: Enforce
+      repository: ""

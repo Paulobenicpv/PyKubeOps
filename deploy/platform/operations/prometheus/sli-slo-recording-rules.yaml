@@ -1,0 +1,30 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: app-sli-slo-recordings
+  namespace: monitoring
+spec:
+  groups:
+    - name: app-http-sli
+      rules:
+        # Request rate
+        - record: app:http_requests_per_second
+          expr: sum(rate(http_requests_total[5m]))
+        # Error rate (5xx)
+        - record: app:http_error_rate
+          expr: |
+            sum(rate(http_requests_total{code=~"5.."}[5m]))
+            / sum(rate(http_requests_total[5m]))
+        # Availability (1 - error rate)
+        - record: app:availability
+          expr: 1 - app:http_error_rate
+        # Latency histograms (p95)
+        - record: app:http_request_duration_seconds:p95
+          expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))
+    - name: app-error-budget
+      rules:
+        # Error budget over 30d window (target availability 99.9%)
+        - record: app:availability:30d
+          expr: avg_over_time(app:availability[30d])
+        - record: app:error_budget_remaining:30d
+          expr: (1 - 0.999) - (1 - app:availability:30d)

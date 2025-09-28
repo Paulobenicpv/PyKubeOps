@@ -1,0 +1,32 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: app-slo-rules
+  namespace: monitoring
+spec:
+  groups:
+    - name: app-slo
+      rules:
+        - alert: HighErrorRate
+          expr: |
+            sum(rate(http_requests_total{code=~"5.."}[5m])) 
+            / ignoring(code) group_left
+            sum(rate(http_requests_total[5m])) > 0.05
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: "Alta taxa de erro (5xx > 5%)"
+        - alert: HighLatencyP95
+          expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m]))) > 0.5
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: "Latência P95 > 500ms"
+        - alert: ContainerSaturation
+          expr: |
+            sum(rate(container_cpu_usage_seconds_total{pod=~".*app.*"}[5m])) 
+            / sum(kube_pod_container_resource_limits{resource="cpu", container!="", pod=~".*app.*"}) > 0.8
+          for: 15m
+          labels: { severity: warning }
+          annotations:
+            summary: "Uso de CPU próximo ao limite (>80%)"

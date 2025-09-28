@@ -1,0 +1,24 @@
+server:
+  service:
+    type: LoadBalancer
+    annotations:
+      service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: ip
+  insecure: false
+  configEnabled: true
+  rbacConfig:
+    policy.default: role:readonly
+
+controller:
+  replicas: 1
+
+repoServer:
+  replicas: 1
+
+applicationSet:
+  replicas: 1
+
+dex:
+  enabled: true
+
+redis:
+  enabled: true

@@ -1,0 +1,18 @@
+# Namespace recomendado: monitoring
+grafana:
+  adminPassword: admin
+  service:
+    type: LoadBalancer
+  defaultDashboardsEnabled: true
+  dashboardsConfigMaps:
+    default: grafana-dashboards
+prometheus:
+  service:
+    type: LoadBalancer
+  prometheusSpec:
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+alertmanager:
+  enabled: true
+  service:
+    type: LoadBalancer

@@ -1,0 +1,32 @@
+name: Performance (k6)
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Base URL (ex.: https://app.dev.seudominio.com)"
+        required: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run k6 smoke
+        uses: grafana/k6-action@v0.7.0
+        with:
+          filename: perf/k6-smoke.js
+        env:
+          BASE_URL: ${{ github.event.inputs.base_url }}
+
+  load:
+    needs: smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run k6 load
+        uses: grafana/k6-action@v0.7.0
+        with:
+          filename: perf/k6-load.js
+        env:
+          BASE_URL: ${{ github.event.inputs.base_url }}

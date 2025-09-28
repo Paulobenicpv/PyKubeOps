@@ -1,0 +1,15 @@
+clusterName: ${CLUSTER_NAME}
+region: ${AWS_REGION}
+vpcId: ${VPC_ID}
+
+# We pre-create SA with IRSA to attach IAM role
+serviceAccount:
+  create: false
+  name: aws-load-balancer-controller
+
+enableShield: false
+enableWaf: false
+enableWafv2: false
+
+# (Optional) If using custom ingress class name
+# ingressClass: alb

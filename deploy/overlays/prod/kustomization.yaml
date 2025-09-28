@@ -1,0 +1,39 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - namespace.yaml
+namespace: app-prod
+namePrefix: prod-
+images:
+  - name: ${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/k8s-python-starter
+    newTag: 1.0.0
+patchesStrategicMerge:
+  - patch-deployment.yaml
+  - patch-ingress.yaml
+  - patch-serviceaccount.yaml
+  - patch-ingress-tls.yaml
+configMapGenerator:
+  - name: app-config
+    behavior: merge
+    literals:
+      - APP_ENV=prod
+      - LOG_LEVEL=INFO
+    options:
+      disableNameSuffixHash: true
+
+resources:
+  - secretstore.yaml
+  - externalsecret.yaml
+
+resources:
+  - hpa-custom.yaml
+
+resources:
+  - service-active.yaml
+  - service-preview.yaml
+  - rollout-bluegreen.yaml
+
+resources:
+  - configmap-data.yaml
+  - externalsecret-data.yaml

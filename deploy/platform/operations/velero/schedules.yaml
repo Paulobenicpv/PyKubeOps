@@ -1,0 +1,25 @@
+apiVersion: velero.io/v1
+kind: Schedule
+metadata:
+  name: daily-app-namespaces
+  namespace: velero
+spec:
+  schedule: "0 2 * * *"  # diário às 02:00 UTC
+  template:
+    includedNamespaces:
+      - app
+      - app-dev
+      - app-hml
+      - app-prod
+    ttl: 720h  # 30 dias
+---
+apiVersion: velero.io/v1
+kind: Schedule
+metadata:
+  name: weekly-cluster-resources
+  namespace: velero
+spec:
+  schedule: "0 3 * * 0"  # semanal aos domingos 03:00 UTC
+  template:
+    includeClusterResources: true
+    ttl: 2160h  # 90 dias

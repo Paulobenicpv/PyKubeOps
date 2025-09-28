@@ -1,0 +1,13 @@
+loki:
+  auth_enabled: false
+  persistence:
+    enabled: false
+
+promtail:
+  enabled: true
+  pipelineStages:
+    - docker: {}
+    - labels:
+        app: app
+grafana:
+  enabled: false

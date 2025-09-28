@@ -1,0 +1,93 @@
+name: _build_push_ecr
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: false
+        type: string
+    outputs:
+      image_uri:
+        description: "Built image URI (ECR)"
+        value: ${{ jobs.build.outputs.image_uri }}
+      tag:
+        description: "Final tag used"
+        value: ${{ jobs.build.outputs.tag }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      image_uri: ${{ steps.publish.outputs.image_uri }}
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Determine Tag
+        id: meta
+        shell: bash
+        run: |
+          if [ -n "${{ inputs.tag }}" ]; then
+            echo "tag=${{ inputs.tag }}" >> $GITHUB_OUTPUT
+          else
+            echo "tag=$(echo $GITHUB_SHA | cut -c1-7)" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build image
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: docker build -t "k8s-python-starter:${TAG}" .
+
+      - name: Trivy scan (fs)
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          scan-type: 'fs'
+          ignore-unfixed: true
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'
+
+      - name: Trivy scan (image)
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          image-ref: "k8s-python-starter:${{ steps.meta.outputs.tag }}"
+          severity: 'CRITICAL,HIGH'
+          format: 'table'
+          exit-code: '1'
+
+      - name: Tag & Push to ECR
+        id: publish
+        env:
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+          ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          ECR="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+          REPO_URI="$ECR/k8s-python-starter"
+          docker tag "k8s-python-starter:${TAG}" "$REPO_URI:${TAG}"
+          docker push "$REPO_URI:${TAG}"
+          echo "image_uri=$REPO_URI:${TAG}" >> $GITHUB_OUTPUT
+
+      - name: Cosign sign (optional, with key)
+        if: ${{ secrets.COSIGN_PRIVATE_KEY != '' }}
+        env:
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+          ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+        run: |
+          echo "${COSIGN_PRIVATE_KEY}" | base64 -d > cosign.key
+          IMAGE="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/k8s-python-starter:${TAG}"
+          cosign sign --key cosign.key "${IMAGE}"

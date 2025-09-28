@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config-data
+  namespace: app-prod
+data:
+  ENABLE_READY_DB: "true"
+  ENABLE_READY_S3: "true"
+  ENABLE_READY_DDB: "true"
+  AWS_REGION: "${AWS_REGION}"

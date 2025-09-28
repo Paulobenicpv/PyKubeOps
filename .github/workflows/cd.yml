@@ -1,0 +1,38 @@
+name: CD
+
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "Environment (dev|hml|prod)"
+        required: true
+        default: "hml"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: "latest"
+      - name: Configure kubeconfig
+        run: |
+          mkdir -p ~/.kube
+          if [ "${{ github.event.inputs.env }}" = "hml" ]; then
+            echo "${{ secrets.KUBECONFIG_HML_B64 }}" | base64 -d > ~/.kube/config
+          elif [ "${{ github.event.inputs.env }}" = "prod" ]; then
+            echo "${{ secrets.KUBECONFIG_PROD_B64 }}" | base64 -d > ~/.kube/config
+          else
+            echo "${{ secrets.KUBECONFIG_DEV_B64 }}" | base64 -d > ~/.kube/config
+          fi
+      - name: Deploy with Kustomize
+        run: |
+          if [ "${{ github.event.inputs.env }}" = "hml" ]; then
+            kubectl apply -k deploy/overlays/hml
+          elif [ "${{ github.event.inputs.env }}" = "prod" ]; then
+            kubectl apply -k deploy/overlays/prod
+          else
+            kubectl apply -k deploy/overlays/dev
+          fi

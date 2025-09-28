@@ -1,0 +1,9 @@
+cloudWatch:
+  region: ${AWS_REGION}
+  logGroupName: "/eks/${CLUSTER_NAME}/application"
+  logStreamPrefix: "app-"
+serviceAccount:
+  create: true
+  name: fluent-bit
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::${ACCOUNT_ID}:role/eks-fluent-bit-role

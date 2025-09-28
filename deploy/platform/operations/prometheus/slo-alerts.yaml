@@ -1,0 +1,33 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: app-slo-alerts
+  namespace: monitoring
+spec:
+  groups:
+    - name: app-slo-alerts
+      rules:
+        - alert: SLOAvailabilityBreachedFastBurn
+          expr: app:availability < 0.995
+          for: 15m
+          labels: { severity: critical, slo: availability }
+          annotations:
+            summary: "Disponibilidade abaixo de 99.5% (janela curta)"
+        - alert: SLOAvailabilityBreachedSlowBurn
+          expr: avg_over_time(app:availability[6h]) < 0.999
+          for: 30m
+          labels: { severity: warning, slo: availability }
+          annotations:
+            summary: "Disponibilidade abaixo de 99.9% (janela 6h)"
+        - alert: LatencyP95High
+          expr: app:http_request_duration_seconds:p95 > 0.5
+          for: 15m
+          labels: { severity: warning, slo: latency }
+          annotations:
+            summary: "Latência P95 > 500ms"
+        - alert: ErrorBudgetDepleting
+          expr: app:error_budget_remaining:30d < 0
+          for: 5m
+          labels: { severity: critical, slo: error_budget }
+          annotations:
+            summary: "Error budget 30d ESTOURADO (abaixo de zero)"

@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alertmanager-config
+  namespace: monitoring
+data:
+  alertmanager.yaml: |
+    route:
+      receiver: default
+      group_by: ['alertname','slo']
+      routes:
+      - matchers:
+        - severity="critical"
+        receiver: pagerduty
+      - matchers:
+        - severity="warning"
+        receiver: ops-email
+    receivers:
+    - name: default
+      email_configs: []
+    - name: ops-email
+      email_configs:
+      - to: "devops@example.com"
+        from: "alertmanager@example.com"
+        smarthost: "smtp.example.com:587"
+        auth_username: "alertmanager@example.com"
+        auth_password: "REPLACE"
+    - name: pagerduty
+      pagerduty_configs:
+      - routing_key: "PAGERDUTY_INTEGRATION_KEY"

@@ -1,0 +1,12 @@
+installCRDs: true
+
+# By default, ESO will run cluster-wide. Authentication to AWS is provided
+# via the ServiceAccount referenced in each SecretStore/ClusterSecretStore.
+# Ex.: our SecretStore in `deploy/platform/external-secrets/secretstore.yaml` uses app-sa.
+webhook:
+  enabled: true
+  port: 10250
+
+metrics:
+  serviceMonitor:
+    enabled: false
